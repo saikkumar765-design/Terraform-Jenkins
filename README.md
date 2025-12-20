@@ -1,187 +1,296 @@
+
 #  Jenkins Deployment on AWS using Terraform (Docker Compose)
 
-## 📌 Project Overview
+##  Introduction
 
-This project demonstrates how to deploy a **Jenkins server on AWS using Terraform**, following **real-world DevOps best practices**.
+This project demonstrates how to deploy **Jenkins** on **AWS EC2** using **Terraform** with **Docker Compose**.
+It is written in a beginner-friendly and professional manner so that **anyone with no prior Terraform or AWS experience** can successfully run it.
 
-### Key Features
-- Infrastructure provisioned using **Terraform (modular design)**
-- Jenkins deployed using **Docker & Docker Compose**
-- Jenkins data persisted on **EBS volume**
-- **Elastic IP** assigned to Jenkins server
-- **Daily automated EBS snapshots** using AWS DLM
-- Jenkins Docker Compose maintained in **GitHub**
-- Fully automated Jenkins installation using **EC2 user-data**
+After execution, Jenkins will be:
+- Installed automatically
+- Running inside Docker
+- Accessible via a public IP
+- Backed up daily using automated EBS snapshots
 
 ---
 
-##  Architecture Overview
+##  What This Project Does
 
+When you run `terraform apply`, Terraform will:
+
+1. Create an EC2 instance (Ubuntu 24.04)
+2. Attach an Elastic IP
+3. Attach and mount an EBS volume
+4. Install Docker and Docker Compose
+5. Clone Jenkins Docker Compose from GitHub
+6. Start Jenkins automatically
+7. Configure daily EBS snapshots
+
+ **No manual installation is required.**
 
 ---
 
 ##  Technologies Used
 
-| Tool | Purpose |
-|---|---|
+| Technology | Purpose |
+|-----------|--------|
 | Terraform | Infrastructure as Code |
 | AWS EC2 | Jenkins Server |
 | AWS EBS | Persistent Storage |
-| AWS DLM | Automated Snapshots |
+| AWS DLM | Automated Daily Snapshots |
 | Docker | Container Runtime |
 | Docker Compose | Jenkins Deployment |
-| GitHub | Jenkins Compose Repo |
+| GitHub | Docker Compose Repository |
 | Ubuntu 24.04 | Operating System |
 
 ---
 
 ## 📁 Project Structure
 
+```
+terraform-jenkins/
+│
+├── main.tf
+├── variables.tf
+├── outputs.tf
+├── provider.tf
+├── backend.tf
+│
+├── modules/
+│   ├── ec2/
+│   │   ├── main.tf
+│   │   ├── variables.tf
+│   │   └── outputs.tf
+│   │
+│   ├── security_group/
+│   │   ├── main.tf
+│   │   ├── variables.tf
+│   │
+│   └── ebs_snapshot/
+│       ├── main.tf
+│       └── variables.tf
+│
+└── userdata/
+    └── jenkins.sh
 
----
-
-#  How to Run This Project from Scratch
-
-This section explains **everything required** to execute the project on a **new machine**.
+```
 
 ---
 
 ##  Prerequisites
 
-###  AWS Account
-- Active AWS account
-- IAM user with permissions:
+### 1️⃣ AWS Account
+- Create an AWS account
+- Create an IAM user with programmatic access
+- Required permissions:
   - EC2
-  - VPC
   - EBS
   - IAM
+  - VPC
   - DLM
 
 ---
 
+### 2️⃣ Install Git
 
+Check if Git is installed:
+```bash
+git --version
+```
 
-### Install terraform 
+Download if not installed:
+https://git-scm.com/downloads
 
-wget https://releases.hashicorp.com/terraform/1.8.5/terraform_1.8.5_linux_amd64.zip
-unzip terraform_1.8.5_linux_amd64.zip
-sudo mv terraform /usr/local/bin/
+---
 
+### 3️⃣ Install Terraform
+
+Verify:
+```bash
 terraform -version
+```
 
-### Install AWS-CLI
+Download Terraform:
+https://developer.hashicorp.com/terraform/downloads
 
-curl "https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip" -o awscliv2.zip
-unzip awscliv2.zip
-sudo ./aws/install
+---
 
+### 4️⃣ Install AWS CLI
+
+Verify:
+```bash
 aws --version
+```
 
-### Configure AWS Credentials with below command
+Download AWS CLI:
+https://aws.amazon.com/cli/
 
+---
+
+##  Configure AWS Credentials
+
+Run:
+```bash
 aws configure
+```
 
-### Clone the Repository
+Provide:
+```
+AWS Access Key ID     : <YOUR_ACCESS_KEY>
+AWS Secret Access Key : <YOUR_SECRET_KEY>
+Default region name  : ap-south-1
+Default output format: json(Optional)
+```
 
+---
+
+##  How to Execute the Project
+
+### Step 1: Clone the Repository
+```bash
 git clone https://github.com/saikkumar765-design/Terraform-Jenkins.git
-
 cd Terraform-Jenkins
+```
 
-### Review & Update Variables
+---
 
-Open variables.tf and verify:
-
-AWS region
-
-Instance type
-
-Key name
-
-VPC ID (if required)
-
-### Initialize Terraform
-
+### Step 2: Initialize Terraform
+```bash
 terraform init
+```
 
-### Validate Terraform Configuration
+---
 
+### Step 3: Validate Configuration
+```bash
 terraform validate
+```
 
-### terraform plan(Dry Run)
+---
 
+### Step 4: Review Execution Plan
+```bash
 terraform plan
+```
 
-### Apply Infrastructure
+---
 
+### Step 5: Apply Infrastructure
+```bash
+terraform apply
+```
+
+Type:
+```
+yes
+```
+
+### Optional (Non-interactive):
+```bash
 terraform apply -auto-approve
+```
 
-### Access Jenkins
+---
 
+##  Access Jenkins
+
+Terraform output:
+```
 jenkins_url = http://<ELASTIC_IP>:8080
+```
 
+Open in browser:
+```
+http://<ELASTIC_IP>:8080
+```
 
-## 🔑 Jenkins Initial Admin Password
+---
 
-### From EC2 Host
+##  Jenkins Initial Admin Password
+
+From EC2:
+```bash
 sudo cat /data/jenkins/secrets/initialAdminPassword
+```
 
-### From Docker Container
+OR from container:
+```bash
 sudo docker exec jenkins cat /var/jenkins_home/secrets/initialAdminPassword
+```
 
+---
 
-### Verify Jenkins Container
+##  Verify Jenkins Container
+
+```bash
 sudo docker ps
+```
 
+Expected:
+```
+jenkins   jenkins/jenkins:lts   Up
+```
 
-# Persistent Storage (EBS)
+---
 
-### Jenkins data stored in:
+##  Persistent Storage
 
-/data/jenkins
+- EBS volume mounted at `/data`
+- Jenkins data stored at `/data/jenkins`
+- Data persists after reboot or restart
 
+---
 
-# Daily Automated Snapshots
+##  Automated Daily Snapshots
 
-## How It Works
-
-AWS DLM policy
-
-Runs every 24 hours
-
-Retains 7 snapshots
-
-Targets EBS volume with tag:
+- Implemented using AWS DLM
+- Runs every 24 hours
+- Retains 7 snapshots
+- Volume identified using tag:
+```
 Snapshot = true
+```
 
-## How to Verify
-
+### Verify:
+```
 EC2 → Lifecycle Manager → Policies
 EC2 → Snapshots → Owner: Self
+```
 
-#  Troubleshooting
+---
+
+##  Troubleshooting
 
 | Issue | Solution |
 |------|----------|
-| Jenkins not reachable | Check security group rules (port **8080** must be open) |
-| Container not running | Check cloud-init logs at `/var/log/user-data.log` |
-| No snapshots created | Wait at least **24 hours** and verify DLM policy |
-| Permission denied | Run commands with `sudo` |
+| Jenkins not reachable | Ensure port **8080** is open in Security Group |
+| Container not running | Check `/var/log/user-data.log` |
+| No snapshots | Wait 24 hours and verify DLM policy |
+| Permission denied | Use `sudo` |
 
+---
 
-# Destroy Infrastructure (Cleanup)
+##  Destroy Infrastructure
 
+```bash
 terraform destroy
+```
 
-Optional : 
+Optional:
+```bash
 terraform destroy -auto-approve
+```
 
+---
 
-# Conclusion
+##  Conclusion
 
-This project demonstrates a production-ready Jenkins deployment using Terraform and Docker with automated backups and clean infrastructure management.
+This project provides a **fully automated, production-ready Jenkins deployment** using Terraform and Docker.
+It follows real-world DevOps best practices and is suitable for learning, interviews, and demonstrations.
 
-It reflects real-world DevOps practices used in modern cloud environments.
+---
 
+##  Author
 
-
-
+Katta Sai Kumar   
+saikkumar765@gmail.com
