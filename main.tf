@@ -1,18 +1,8 @@
-# resource "tls_private_key" "jenkins_key" {
-#   algorithm = "RSA"
-#   rsa_bits  = 4096
-# }
-
 resource "aws_key_pair" "jenkins_key" {
   key_name   = "jenkins-key"
   public_key = file("~/.ssh/id_ed25519.pub")
 }
 
-# resource "local_file" "jenkins_private_key" {
-#   filename        = "${path.module}/jenkins-key.pem"
-#   content         = tls_private_key.jenkins_key.private_key_pem
-#   file_permission = "0400"
-# }
 
 data "aws_vpc" "default" {
   default = true
